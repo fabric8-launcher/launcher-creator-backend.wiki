@@ -43,8 +43,10 @@ Requirements for a Platform Generator:
  - A set of common files that _all_ projects using that Runtime will need. This normally includes all configuration and build files. At also includes any code that will be shared among all Capabilities.
  - The files should contain a generic README.
  - All those files should be contained in a sub folder called `files` within the Generator's own folder
- - A Generator, named "platform-**runtime**" where "runtime" is the lowercase name of the Runtime you want to implement
- - The Generator class must be named "Platform**Runtime**" where "Runtime" is camel cased.
+ - The Generator folder should be named "platform-**runtime**" where "runtime" is the lowercase name of the Runtime you want to implement
+ - The Generator class should be named "Platform**Runtime**" where "Runtime" is camel cased.
+
+The whole idea of a Platform Generator is to put as much of the common files and code together into a single place. Other Generators that want to implement a certain feature on top of that runtime would then use the Platform Generator to do most of the heavy lifting: for example they won't have to worry about the OpenShift resources anymore because in most cases what the Platform Generator has added will be sufficient. They would most likely still have a `files` folder but there would be a lot less files in there because you'd only need to store the files that are _not_ available in the Platform Generator.
 
 ## Implementing a Generator class
 
