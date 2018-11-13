@@ -2,6 +2,57 @@
 
 This is divided into several several section. Some have generic information about the design while others will have specific instruction on how to add support for new features.
 
+## Creating a Capability
+
+_Capabilities_ are classes that bundle one or more _Generators_ to add a set of features to a generated project that
+together implement a useful and fleshed-out use-case. _Generators_ **do**, while _Capabilities_ **manage**.
+
+For example, a "Database" _Capability_ might call on a _Generator_ that would create a mySQL database service,
+while using another to create the _Secret_ that will store the database's connection information. Yet another
+_Generator_ would create the Java code based on the Vert.x framework and copy that to the user's project. The
+choice of database (mySQL, PostgreSQL, etc) and code language and framework (Node.js, Vert.x, Spring Boot, etc)
+could be options that the user can pass to the _Capability_. In that aspect a _Capability_ can be as complex as
+you want it to be.
+
+These are the requirements for making a _Capability_:
+
+ - _Capabilities_ are created as subfolders of the `catalog/capabilities` folder in the root of the Launcher Backend project
+ - The folder name should be lower case and dash-separated if it contains several words (eg. "super-duper")
+ - A code file named `index.ts` must exist
+ - The code file must implement a class with the same name as the folder but now Camel Cased (and without dashes, eg. "SuperDuper")
+ - The class must implement [Capability](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L77).
+ - It's recommended the class extends [BaseCapability](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L86).
+ - The class must always have the following line:
+```typescript
+public static readonly sourceDir: string = __dirname;
+```
+ - A file named `info.json` must exist with the following contents:
+```json
+{
+  "type": "capability",
+  "name": "Short description",
+  "description": "Some longer description for the Capability",
+  "props": [
+    PropertyDefinition...
+  ]
+}
+```
+
+## Implementing a Capability class
+
+A _Capability_ normally just calls on a bunch of _Generators_ to do its work. All of that is done in a single method that gets called when the _Capability_ gets "applied" to the project that we're generating. To do that it must implement [Capability](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L77).
+
+This is what the API looks like:
+
+```typescript
+public async apply(resources: Resources, props?: any, extra?: any): Promise<Resources>
+```
+
+When called the _Capability_ takes all the _Generators_ it will use, prepares the properties that it will
+pass on to each of them and calls their `apply()` function one by one. The end result will be that the generated
+project will have all the necessary files and a Resource list with all the necessary builds, deployments, services,
+routes, config maps and secrets the user's project needs to run on OpenShift.
+
 ## Creating a Generator
 
 Generators are classes that make changes to a user's project. Each Generator generally only makes a very specific and limited set of changes, using the UNIX philosophy of "Do one thing and do it well".
@@ -50,7 +101,9 @@ The whole idea of a Platform Generator is to put as much of the common files and
 
 ## Implementing a Generator class
 
-A Generator must normally do a bunch of menial tasks: generate OpenShift resources, copy files, make changes to configuration. That sort of thing. All of that is done in a single method that gets called when the Generator gets "applied" to the project that we're generating. To do that it must implement [Generator](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L80). This is what the API looks like:
+A Generator must normally do a bunch of menial tasks: generate OpenShift resources, copy files, make changes to configuration. That sort of thing. All of that is done in a single method that gets called when the Generator gets "applied" to the project that we're generating. To do that it must implement [Generator](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L80).
+
+This is what the API looks like:
 
 ```typescript
 public async apply(resources: Resources, props?: any, extra?: any): Promise<Resources>
