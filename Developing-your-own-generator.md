@@ -1,1 +1,0 @@
-This is where we describe how to create a generator used by the launcher-creator-backend
