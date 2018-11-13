@@ -56,13 +56,16 @@ A Generator must normally do a bunch of menial tasks: generate OpenShift resourc
 public async apply(resources: Resources, props?: any, extra?: any): Promise<Resources>
 ```
 
- - The function is always marked `async`, this allows us to simplify the implementation of the Generator using `await`
- - **resources** - An object of type [Resources](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/resources/index.ts#L24) that makes it really easy to deal with K8s/OpenShift resources.
- - **props** - An free object containing the properties that the Generator can use to change its behavior. It's _very_ recommended to not have any _required_ properties. Make sure to create usable defaults in all cases.
- - **extra** - An free object the Generator can use to pass information it considers useful back up the chain. These properties can be used to convey information that can't be obtained, extracted, deduced somehow from the input properties (**props**).
+When called this method allows the Generator to make changes to the project we're generating and to the OpenShift/K8s Resources list that get passed in. Files can be copied and/or generated. It's also possible to update already pre-existing files (for example to add new dependencies a Maven POM file). When the Generator also needs new Resources to be created in the user's OpenShift project it can add them to the list that gets passed in and in the end that will be sent to OpenShift.
+
+ - The function is always marked `async`, this allows us to simplify the implementation of the Generator using `await`.
+ - It's arguments:
+   - **resources** - An object of type [Resources](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/resources/index.ts#L24) that makes it really easy to deal with K8s/OpenShift resources.
+   - **props** - An free object containing the properties that the Generator can use to change its behavior. It's _very_ recommended to not have any _required_ properties. Make sure to create usable defaults in all cases.
+   - **extra** - An free object the Generator can use to pass information it considers useful back up the chain. These properties can be used to convey information that can't be obtained, extracted, deduced somehow from the input properties (**props**).
  - The method returns the original resources with its changes applied (it's not necessary to create a new object, changes can be applied directly to the original)
 
-To make live easier for the Generator developer it's really recommended that instead of implementing the `Generator` interface as mentioned earlier the Generator extends [BaseGenerator](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L84) instead. The reason for this is that it adds a set of utility methods that make it easy to perform the most common tasks:
+To make live easier for the Generator developer it's really recommended that instead of implementing the `Generator` interface, as mentioned earlier, the Generator extends [BaseGenerator](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L84) instead. The reason for this is that it adds a set of utility methods that make it easy to perform the most common tasks:
 
 ```typescript
 sourceDir: string
