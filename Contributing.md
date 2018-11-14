@@ -135,7 +135,7 @@ To make live easier for the Generator/Capability developer it's really recommend
 ```typescript
 sourceDir: string
 targetDir: string
-applyGenerator(generatorConstructor, resources: Resources, props?: any, extra?: any)
+applyGenerator(generatorConstructor, resources: Resources, props?: any, extra?: any): Promise<Resources>
 copy(from?: string, to?: string): Promise<void>
 filesCopied(from?: string, to?: string): Promise<boolean>
 transform(pattern: string!string[], transformLine): Promise<number>
