@@ -38,7 +38,7 @@ public static readonly sourceDir: string = __dirname;
 }
 ```
 
-## Implementing a Capability class
+### The Capability class
 
 A _Capability_ normally just calls on a bunch of _Generators_ to do its work. All of that is done in a single method that gets called when the _Capability_ gets "applied" to the project that we're generating. To do that it must implement [Capability](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L77).
 
@@ -52,6 +52,8 @@ When called the _Capability_ takes all the _Generators_ it will use, prepares th
 pass on to each of them and calls their `apply()` function one by one. The end result will be that the generated
 project will have all the necessary files and a Resource list with all the necessary builds, deployments, services,
 routes, config maps and secrets the user's project needs to run on OpenShift.
+
+[See below](#details-for-implementing-a-generator-or-capability-class) for more details on using this API.
 
 ## Creating a Generator
 
@@ -99,7 +101,7 @@ Requirements for a Platform Generator:
 
 The whole idea of a Platform Generator is to put as much of the common files and code together into a single place. Other Generators that want to implement a certain feature on top of that runtime would then use the Platform Generator to do most of the heavy lifting: for example they won't have to worry about the OpenShift resources anymore because in most cases what the Platform Generator has added will be sufficient. They would most likely still have a `files` folder but there would be a lot less files in there because you'd only need to store the files that are _not_ available in the Platform Generator.
 
-## Implementing a Generator class
+### The Generator class
 
 A Generator must normally do a bunch of menial tasks: generate OpenShift resources, copy files, make changes to configuration. That sort of thing. All of that is done in a single method that gets called when the Generator gets "applied" to the project that we're generating. To do that it must implement [Generator](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L80).
 
@@ -111,14 +113,24 @@ public async apply(resources: Resources, props?: any, extra?: any): Promise<Reso
 
 When called this method allows the Generator to make changes to the project we're generating and to the OpenShift/K8s Resources list that get passed in. Files can be copied and/or generated. It's also possible to update already pre-existing files (for example to add new dependencies a Maven POM file). When the Generator also needs new Resources to be created in the user's OpenShift project it can add them to the list that gets passed in and in the end that will be sent to OpenShift.
 
- - The function is always marked `async`, this allows us to simplify the implementation of the Generator using `await`.
- - It's arguments:
-   - **resources** - An object of type [Resources](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/resources/index.ts#L24) that makes it really easy to deal with K8s/OpenShift resources.
-   - **props** - An free object containing the properties that the Generator can use to change its behavior. It's _very_ recommended to not have any _required_ properties. Make sure to create usable defaults in all cases.
-   - **extra** - An free object the Generator can use to pass information it considers useful back up the chain. These properties can be used to convey information that can't be obtained, extracted, deduced somehow from the input properties (**props**).
- - The method returns the original resources with its changes applied (it's not necessary to create a new object, changes can be applied directly to the original)
+## Details for implementing a Generator or Capability class
 
-To make live easier for the Generator developer it's really recommended that instead of implementing the `Generator` interface, as mentioned earlier, the Generator extends [BaseGenerator](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L84) instead. The reason for this is that it adds a set of utility methods that make it easy to perform the most common tasks:
+Looking again at the `apply()` function:
+
+```typescript
+public async apply(resources: Resources, props?: any, extra?: any): Promise<Resources>
+```
+
+You'll see that the function is always marked `async`, this allows us to simplify the implementation of the Generator/Capability using `await`.
+
+It's arguments and their usage:
+   - **resources** - An object of type [Resources](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/resources/index.ts#L24) that makes it really easy to deal with K8s/OpenShift resources.
+   - **props** - An free object containing the properties that the Generator/Capability can use to change its behavior. It's _very_ recommended to not have any _required_ properties. Make sure to create usable defaults in all cases.
+   - **extra** - An free object the Generator/Capability can use to pass information it considers useful back up the chain. These properties can be used to convey information that can't be obtained, extracted, deduced somehow from the input properties (**props**).
+
+The method returns the original resources with the Generator/Capability's changes applied (it's not necessary to create a new object, changes can be applied directly to the original)
+
+To make live easier for the Generator/Capability developer it's really recommended that instead of implementing the `Generator` or `Capability` interface, as mentioned earlier, the Generator or Capability extends [BaseGenerator](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L84) or [BaseCapability](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/catalog/index.ts#L86) respectively instead. The reason for this is that it adds a set of utility methods that make it easy to perform the most common tasks:
 
 ```typescript
 sourceDir: string
@@ -131,11 +143,13 @@ updateGav(groupId: string, artifactId: string, version: string, pomFile?: string
 mergePoms(sourcePom?: string, targetPom?: string): Promise<void>
 ```
 
- - **sourceDir** - The path the the Generator's own folder
+ - **sourceDir** - The path the the Generator/Capability's own folder
  - **targetDir** - The path to the generated project's target folder
- - **applyGenerator** - The function to call when you want to apply another Generator as part of this Generator's work. The `generatorConstructor` is the reference to the Generator itself, its "constructor", that you want to apply. For `props` you pass the properties the other Generator needs and for `extra` you just pass the existing value. (eg. `await applyGenerator(SuperDuper, resources, { 'foo': true }, extra)`
- - **copy** - Copies all files from the given source file/folder to the destination file/folder. By default it will assume the source is the `files` sub folder from the Generator's own folder (ie. `this.sourceDir`) and the `to` is the generated project's target folder (ie. `this.targetDir`).
- - **filesCopied** - Returns a boolean indicating if all the indicated files have been copied. It uses the same defaults as `copy()`. This can be used to detect if all the files were copied during a previous execution of this or another Generator.
+ - **applyGenerator** - The function to call when you want to apply another Generator as part of this Generator/Capability's work. The `generatorConstructor` is the reference to the Generator itself, its "constructor", that you want to apply. For `props` you pass the properties this Generator needs and for `extra` you just pass the existing value. (eg. `await applyGenerator(SuperDuper, resources, { 'foo': true }, extra)`
+ - **copy** - Copies all files from the given source file/folder to the destination file/folder. By default it will assume the source is the `files` sub folder from the Generator/Capability's own folder (ie. `this.sourceDir`) and the `to` is the generated project's target folder (ie. `this.targetDir`).
+ - **filesCopied** - Returns a boolean indicating if all the indicated files have been copied. It uses the same defaults as `copy()`. This can be used to detect if all the files were copied during a previous execution of this or another Generator/Capability.
  - **transform** - Transforms the indicated files using the given transformer. The `pattern` can be a file path with a glob pattern, eg. `src/**/*.java`. It can even be an array of patterns. All paths will be taken as being relative to the generated project's target folder (ie. `this.targetDir`). Take a look at [transformers](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/template/transformers.ts) to see which are available and how they work.
  - **updateGav** - Updates the GroupId, ArtifactId and Version of a Maven POM file. The `pomFile` is a reference to the POM file that should be updated. This path will be relative to the generated project's target folder (ie. `this.targetDir`). By default it will refer to the `pom.xml` file in the root of the target folder.
- - **mergePoms** - Merges the contents of the `sourcePom` into the `targetPom`. The `sourcePom` path will be relative to the Generator's own folder (ie. `this.sourceDir`) and by default will refer to `merge/pom.xml`. If you make sure to put your POM file that has to merged in that location you don't need to specify anything else. The `targetPom ` is a reference to the POM file that should be updated. This path will be relative to the generated project's target folder (ie. `this.targetDir`). By default it will refer to the `pom.xml` file in the root of the target folder.
+ - **mergePoms** - Merges the contents of the `sourcePom` into the `targetPom`. The `sourcePom` path will be relative to the Generator/Capability's own folder (ie. `this.sourceDir`) and by default will refer to `merge/pom.xml`. If you make sure to put your POM file that has to merged in that location you don't need to specify anything else. The `targetPom ` is a reference to the POM file that should be updated. This path will be relative to the generated project's target folder (ie. `this.targetDir`). By default it will refer to the `pom.xml` file in the root of the target folder.
+
+NB: Even though Capabilities have access to the same methods as Generators they really should never copy or change files by themselves, nor should they directly change the list of k8s/OpenShift resources. They should always delegate that to a Generator instead.
