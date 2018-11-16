@@ -125,7 +125,7 @@ You'll see that the function is always marked `async`, this allows us to simplif
 
 It's arguments and their usage:
    - **resources** - An object of type [Resources](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/resources/index.ts#L24) that makes it really easy to deal with K8s/OpenShift resources.
-   - **props** - An free object containing the properties that the Generator/Capability can use to change its behavior. It's _very_ recommended to not have any _required_ properties. Make sure to create usable defaults in all cases.
+   - **props** - An free object containing the properties that can be used to tell the Generator/Capability to change its behavior. It's _very_ recommended to not have any _required_ properties. Make sure to create usable defaults in all cases.
    - **extra** - An free object the Generator/Capability can use to pass information it considers useful back up the chain. These properties can be used to convey information that can't be obtained, extracted, deduced somehow from the input properties (**props**).
 
 The method returns the original resources with the Generator/Capability's changes applied (it's not necessary to create a new object, changes can be applied directly to the original)
@@ -135,7 +135,7 @@ To make live easier for the Generator/Capability developer it's really recommend
 ```typescript
 sourceDir: string
 targetDir: string
-applyGenerator(generatorConstructor, resources: Resources, props?: any, extra?: any): Promise<Resources>
+generator(generatorConstructor): () => Generator
 copy(from?: string, to?: string): Promise<void>
 filesCopied(from?: string, to?: string): Promise<boolean>
 transform(pattern: string!string[], transformLine): Promise<number>
@@ -145,7 +145,7 @@ mergePoms(sourcePom?: string, targetPom?: string): Promise<void>
 
  - **sourceDir** - The path the the Generator/Capability's own folder
  - **targetDir** - The path to the generated project's target folder
- - **applyGenerator** - The function to call when you want to apply another Generator as part of this Generator/Capability's work. The `generatorConstructor` is the reference to the Generator itself, its "constructor", that you want to apply. For `props` you pass the properties this Generator needs and for `extra` you just pass the existing value. (eg. `await applyGenerator(SuperDuper, resources, { 'foo': true }, extra)`
+ - **generator** - The function to call when you want to apply another Generator as part of this Generator/Capability's work. The `generatorConstructor` is the reference to the Generator class itself, its "constructor", that you want to apply. You'll get back an instance of that Generator after which you can call its `apply()` method. (eg. `await generator(SuperDuper).apply(resources, { 'foo': true }, extra)`
  - **copy** - Copies all files from the given source file/folder to the destination file/folder. By default it will assume the source is the `files` sub folder from the Generator/Capability's own folder (ie. `this.sourceDir`) and the `to` is the generated project's target folder (ie. `this.targetDir`).
  - **filesCopied** - Returns a boolean indicating if all the indicated files have been copied. It uses the same defaults as `copy()`. This can be used to detect if all the files were copied during a previous execution of this or another Generator/Capability.
  - **transform** - Transforms the indicated files using the given transformer. The `pattern` can be a file path with a glob pattern, eg. `src/**/*.java`. It can even be an array of patterns. All paths will be taken as being relative to the generated project's target folder (ie. `this.targetDir`). Take a look at [transformers](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/template/transformers.ts) to see which are available and how they work.
@@ -153,3 +153,19 @@ mergePoms(sourcePom?: string, targetPom?: string): Promise<void>
  - **mergePoms** - Merges the contents of the `sourcePom` into the `targetPom`. The `sourcePom` path will be relative to the Generator/Capability's own folder (ie. `this.sourceDir`) and by default will refer to `merge/pom.xml`. If you make sure to put your POM file that has to merged in that location you don't need to specify anything else. The `targetPom ` is a reference to the POM file that should be updated. This path will be relative to the generated project's target folder (ie. `this.targetDir`). By default it will refer to the `pom.xml` file in the root of the target folder.
 
 NB: Even though Capabilities have access to the same methods as Generators they really should never copy or change files by themselves, nor should they directly change the list of k8s/OpenShift resources. They should always delegate that to a Generator instead.
+
+### Post apply
+
+_Capabilities_ can have an optional extra method that gets called at the end of the apply process. It will actually be called on _all_ Capabilities that have been added so far to the project, now or at a previous time. This means that the post processing can take into account the full combination of applied Capabilities to act upon.
+
+This is what the method looks like:
+
+```typescript
+public async postApply(resources: Resources, props?: any, deployment?: any): Promise<Resources>
+```
+
+It's arguments and their usage:
+   - **resources** - An object of type [Resources](https://github.com/fabric8-launcher/launcher-creator-backend/blob/master/lib/core/resources/index.ts#L24) that makes it really easy to deal with K8s/OpenShift resources.
+   - **props** - An free object containing the properties that can be used to tell the Capability to change its behavior. It's _very_ recommended to not have any _required_ properties. Make sure to create usable defaults in all cases.
+   - **deployment** - This is the final "Deployment Descriptor" which is basically a record of all Capabilities that have been applied to the project so far. With this information it is possible to re-create a project from scratch.
+
