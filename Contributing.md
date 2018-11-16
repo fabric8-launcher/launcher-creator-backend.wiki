@@ -154,6 +154,10 @@ mergePoms(sourcePom?: string, targetPom?: string): Promise<void>
 
 NB: Even though Capabilities have access to the same methods as Generators they really should never copy or change files by themselves, nor should they directly change the list of k8s/OpenShift resources. They should always delegate that to a Generator instead.
 
+**IMPORTANT**: One thing to take into account when creating Generators is that they can be executed more than once on the same project. For example when you apply several Capabilities it's almost certain that all of them will apply a Platform Generator to set up basic Runtime support. But if doing so would create duplicates or undo previously made changes then it's _the responsibility of the Generator to make sure that this will not happen_!
+
+At the same time it's perfectly possible for a Generator to be applied multiple times with different properties (perhaps differently named services are created for example). So the code will need to check if Resources with the same name already exists or if files have already been copied/created and skip doing its work if true. These situations should be silently handled, no exceptions should be thrown or (log) messages written!
+
 ### Post apply
 
 _Capabilities_ can have an optional extra method that gets called at the end of the apply process. It will actually be called on _all_ Capabilities that have been added so far to the project, now or at a previous time. This means that the post processing can take into account the full combination of applied Capabilities to act upon.
