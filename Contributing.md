@@ -86,7 +86,7 @@ public static readonly sourceDir: string = __dirname;
 }
 ```
 
-## Adding support for a new Runtime or Platform
+### Adding support for a new Runtime or Platform
 
 A "Platform Generator" is a Generator that handles the basic support requirements for a Runtime. It means that it's responsible for setting up a project to be used with that particular Runtime.
 
@@ -135,7 +135,7 @@ To make live easier for the Generator/Capability developer it's really recommend
 ```typescript
 sourceDir: string
 targetDir: string
-generator(generatorConstructor): () => Generator
+generator(generatorConstructor): Generator
 copy(from?: string, to?: string): Promise<void>
 filesCopied(from?: string, to?: string): Promise<boolean>
 transform(pattern: string!string[], transformLine): Promise<number>
