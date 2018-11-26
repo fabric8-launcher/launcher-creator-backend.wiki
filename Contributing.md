@@ -100,6 +100,7 @@ Requirements for a Platform Generator:
  - The Generator class should be named "Platform**Runtime**" where "Runtime" is camel cased.
  - Update the `runtime` section in the `lib/core/catalog/enums.json` to add an entry for your new runtime.
  - Update the `props.runtime.values` in the `info.json` files of all the Capabilities that have support for your new runtime.
+ - Update the code in the Capabilities that deal with runtimes. Look for `runtimeByType()`.
 
 The whole idea of a Platform Generator is to put as much of the common files and code together into a single place. Other Generators that want to implement a certain feature on top of that runtime would then use the Platform Generator to do most of the heavy lifting: for example they won't have to worry about the OpenShift resources anymore because in most cases what the Platform Generator has added will be sufficient. They would most likely still have a `files` folder but there would be a lot less files in there because you'd only need to store the files that are _not_ available in the Platform Generator.
 
